@@ -38,6 +38,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> handle(ApiException e, HttpServletRequest request) {
+        if (e.getInvalidField() != null) {
+            return respondInvalid(List.of(new InvalidField(e.getInvalidField(), e.getMessage())), request);
+        }
         return respond(e.getErrorCode(), request);
     }
 

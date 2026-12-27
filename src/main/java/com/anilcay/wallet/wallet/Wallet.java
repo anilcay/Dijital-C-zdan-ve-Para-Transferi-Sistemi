@@ -45,6 +45,14 @@ public class Wallet {
         balance = balance.add(amount);
     }
 
+    /** Same rule as {@link #credit}. The caller has already checked the balance; this is the last defence. */
+    public void debit(BigDecimal amount) {
+        if (balance.compareTo(amount) < 0) {
+            throw new IllegalStateException("Debit would make the balance negative, wallet id " + id);
+        }
+        balance = balance.subtract(amount);
+    }
+
     public Long getId() {
         return id;
     }
