@@ -12,6 +12,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # Flyway owns the schema
+  servlet:
+    multipart:
+      enabled: false   # the API accepts only JSON
   web:
     # Keep messages the same on every machine, including Turkish Windows.
     locale: en

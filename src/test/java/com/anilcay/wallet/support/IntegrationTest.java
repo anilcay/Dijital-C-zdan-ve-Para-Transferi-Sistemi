@@ -128,6 +128,23 @@ public abstract class IntegrationTest {
         return execute(request.build());
     }
 
+    /** For requests whose Content-Type or Accept header is not JSON. */
+    protected ApiResponse postWithHeaders(String path, String token, String idempotencyKey,
+            String contentType, String accept, String body) {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .timeout(Duration.ofSeconds(30))
+                .header("Content-Type", contentType)
+                .header("Accept", accept)
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        if (idempotencyKey != null) {
+            request.header("Idempotency-Key", idempotencyKey);
+        }
+        return execute(request.build());
+    }
+
     private ApiResponse execute(HttpRequest request) {
         try {
             HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());

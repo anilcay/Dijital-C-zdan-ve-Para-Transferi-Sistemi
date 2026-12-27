@@ -167,7 +167,7 @@ Yükleme, transfer ve geçmiş aynı biçimi döndürür. Bir işlem, tek bir ha
 
 `BigDecimal` ve `NUMERIC(19,2)`. İstekte zorunludur, sıfırdan büyüktür, en çok 12 tam ve 2 ondalık hane içerir. `10.001` da `10.000` da reddedilir. Aykırı tutar: 400 `VALIDATION_ERROR`.
 
-12 tam hane sınırı, `NUMERIC(19,2)` taşmadan önce hatayı 400 olarak vermek içindir.
+12 tam hane sınırı, tek bir tutarın `NUMERIC(19,2)` kolonunu taşırmasını önler. Bir bakiyenin taşması için en büyük tutarın 100.000 kereden fazla yüklenmesi gerekir; o durumda işlem geri alınır ve 500 döner.
 
 ### 4.2 Idempotency
 
@@ -212,7 +212,7 @@ Yükleme aynı akışın tek cüzdanlı hâlidir: cüzdanın sahibi doğrulanır
 
 ## 5. Hatalar
 
-Bütün hatalar `application/problem+json` (`ProblemDetail`) döner; güvenlik filtresinden gelen 401 dahil. Sabit alan `code`'dur, `detail` İngilizce açıklamadır:
+Bütün hatalar `application/problem+json` (`ProblemDetail`) döner; güvenlik filtresinden gelen 401 dahil. İki istisna vardır: Tomcat'in uygulamaya ulaştırmadan reddettiği istekler (örneğin çok büyük başlık) ve `/error` yolunun doğrudan çağrılması. Sabit alan `code`'dur, `detail` İngilizce açıklamadır:
 
 ```json
 {
@@ -238,7 +238,7 @@ Bütün hatalar `application/problem+json` (`ProblemDetail`) döner; güvenlik f
 | 404 | `RECEIVER_NOT_FOUND` | Alıcı cüzdan yok |
 | 404 | `NOT_FOUND` | Böyle bir yol yok (geçerli token ile) |
 | 405 | `METHOD_NOT_ALLOWED` | Yol var, yöntem yanlış |
-| 406 | `NOT_ACCEPTABLE` | İstemci JSON dışında yanıt istiyor |
+| 406 | `NOT_ACCEPTABLE` | İstemci JSON kabul etmiyor; istek hiç işlenmez |
 | 409 | `EMAIL_ALREADY_EXISTS` | E-posta kayıtlı |
 | 409 | `IDEMPOTENCY_KEY_CONFLICT` | Anahtar farklı bir istekle kullanılmış |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Gövde JSON değil |
@@ -346,6 +346,7 @@ CREATE TABLE idempotency_keys (
 | Idempotency | Tekrar aynı yanıtı alır; farklı gövde 409; eşzamanlı kopyalarda tek transfer; hatalı istek anahtarı tüketmez |
 | Günlük limit | Limite eşit kabul, 0,01 fazlası ret; eşzamanlı isteklerle aşılamaz; Istanbul gece yarısında sıfırlanır |
 | Yetki | Başkasının cüzdanı, yüklemesi ve geçmişi 404; tokensız, bozuk ve süresi dolmuş token 401; kendine transfer 422 |
+| 406 | JSON kabul etmeyen istemcinin yükleme, transfer ve kayıt isteği hiçbir şeyi değiştirmez |
 | Hatalar | Beklenmeyen hatada yanıtta SQL, kısıt adı veya yığın izi yok |
 | Test güvenliği | Adı `_test` ile bitmeyen veritabanı reddedilir |
 

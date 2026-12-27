@@ -1,8 +1,10 @@
 package com.anilcay.wallet.common;
 
+import org.springframework.boot.http.converter.autoconfigure.ServerHttpMessageConvertersCustomizer;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.converter.yaml.JacksonYamlHttpMessageConverter;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.cfg.CoercionAction;
 import tools.jackson.databind.cfg.CoercionInputShape;
@@ -23,5 +25,12 @@ public class JacksonConfig {
                         .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
                         .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
                         .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail));
+    }
+
+    /** springdoc brings a YAML library, and Spring would then also accept YAML bodies without the rules above. */
+    @Bean
+    public ServerHttpMessageConvertersCustomizer jsonOnly() {
+        return converters -> converters.configureMessageConvertersList(
+                list -> list.removeIf(converter -> converter instanceof JacksonYamlHttpMessageConverter));
     }
 }
