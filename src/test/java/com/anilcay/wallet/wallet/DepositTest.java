@@ -61,7 +61,7 @@ class DepositTest extends IntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "-1", "10.001", "10.000", "null", "1000000000000", "\"abc\"", "\"10\""})
+    @ValueSource(strings = {"0", "-1", "10.001", "10.000", "null", "1000000000000", "1e2147483647", "\"abc\"", "\"10\""})
     void invalidAmountChangesNothing(String amount) {
         TestUser ayse = newUserWithBalance("ayse", "100.00");
 
@@ -107,9 +107,9 @@ class DepositTest extends IntegrationTest {
         assertThat(countRows("ledger_entries")).isEqualTo(20);
     }
 
-    /** The second case fails at the last write, when the balance and the entry are already written. */
+    /** Each case fails at a different write of the same deposit. */
     @ParameterizedTest
-    @ValueSource(strings = {"INSERT ON ledger_entries", "UPDATE ON idempotency_keys"})
+    @ValueSource(strings = {"INSERT ON ledger_entries", "UPDATE ON idempotency_keys", "UPDATE ON wallets"})
     void databaseErrorRollsBackTheWholeDeposit(String failingStatement) {
         TestUser ayse = newUserWithBalance("ayse", "100.00");
         String key = newKey();

@@ -6,20 +6,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.anilcay.wallet.support.ApiResponse;
 import com.anilcay.wallet.support.IntegrationTest;
 import com.anilcay.wallet.support.TestUser;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.boot.test.web.server.LocalServerPort;
 
 class ErrorResponseTest extends IntegrationTest {
-
-    @LocalServerPort
-    private int serverPort;
 
     @ParameterizedTest
     @NullAndEmptySource
@@ -37,24 +29,36 @@ class ErrorResponseTest extends IntegrationTest {
         assertError(response, 405, "METHOD_NOT_ALLOWED");
     }
 
-    @Test
-    void bodyThatIsNotJsonTypeIsRejected() throws Exception {
-        // The shared helper always sends JSON, so this request is built by hand.
-        HttpRequest request = HttpRequest.newBuilder(
-                        URI.create("http://localhost:" + serverPort + "/api/auth/login"))
-                .header("Content-Type", "text/plain")
-                .POST(HttpRequest.BodyPublishers.ofString("hello"))
-                .build();
+    @ParameterizedTest
+    @ValueSource(strings = {"text/plain", "application/xml", "application/yaml", "multipart/form-data"})
+    void bodyThatIsNotJsonIsRejected(String contentType) {
+        ApiResponse response = postWithHeaders("/api/auth/login", null, null, contentType, "*/*", "hello");
 
-        HttpResponse<String> response;
-        try (HttpClient client = HttpClient.newHttpClient()) {
-            response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        }
+        assertError(response, 415, "UNSUPPORTED_MEDIA_TYPE");
+    }
 
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(415);
-        assertThat(response.headers().firstValue("Content-Type").orElse("no content type"))
-                .startsWith("application/problem+json");
-        assertThat(response.body()).contains("\"code\":\"UNSUPPORTED_MEDIA_TYPE\"");
+    /** The answer cannot be written in the wanted format, so the request must not be carried out at all. */
+    @ParameterizedTest
+    @ValueSource(strings = {"application/xml", "application/yaml"})
+    void requestThatDoesNotAcceptJsonChangesNothing(String accept) {
+        TestUser ayse = newUserWithBalance("ayse", "100.00");
+        TestUser mehmet = newUser("mehmet");
+        String json = "application/json";
+
+        ApiResponse register = postWithHeaders("/api/auth/register", null, null, json, accept,
+                "{\"email\":\"zeynep@example.com\",\"password\":\"" + PASSWORD + "\"}");
+        ApiResponse deposit = postWithHeaders("/api/wallets/" + ayse.walletNumber() + "/deposits",
+                ayse.token(), newKey(), json, accept, "{\"amount\":10.00}");
+        ApiResponse transfer = postWithHeaders("/api/transfers", ayse.token(), newKey(), json, accept,
+                "{\"receiverWalletNumber\":\"" + mehmet.walletNumber() + "\",\"amount\":10.00}");
+
+        assertError(register, 406, "NOT_ACCEPTABLE");
+        assertError(deposit, 406, "NOT_ACCEPTABLE");
+        assertError(transfer, 406, "NOT_ACCEPTABLE");
+        assertThat(countRows("users")).isEqualTo(2);
+        assertThat(balanceOf(ayse)).isEqualByComparingTo("100.00");
+        assertThat(countRows("ledger_entries")).isEqualTo(1);
+        assertThat(countRows("idempotency_keys")).isEqualTo(1);
     }
 
     @Test
