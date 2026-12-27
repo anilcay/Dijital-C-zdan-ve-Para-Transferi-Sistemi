@@ -120,6 +120,8 @@ Invoke-RestMethod "$api/wallets/$($giris.walletNumber)" -Headers $token
 (Invoke-RestMethod "$api/wallets/$($giris.walletNumber)/transactions?page=0&size=10" -Headers $token).items
 ```
 
+Örnekleri ikinci kez çalıştırırsanız kayıt adımları 409 `EMAIL_ALREADY_EXISTS` döner; e-postaları değiştirin.
+
 Hatalar `application/problem+json` biçimindedir ve sabit bir `code` taşır, örneğin `INSUFFICIENT_BALANCE`. Tam liste [sözleşmede](docs/sozlesme.md#5-hatalar).
 
 ## Testler
