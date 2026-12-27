@@ -1,0 +1,31 @@
+# DB_PASSWORD ve JWT_SECRET değerleri .env dosyasından okunur.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: wallet
+      POSTGRES_USER: wallet_app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD gerekli}
+    volumes:
+      - wallet-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "wallet_app", "-d", "wallet"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/wallet
+      DB_USERNAME: wallet_app
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD gerekli}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET gerekli}
+    ports:
+      - "8080:8080"
+
+volumes:
+  wallet-data:
