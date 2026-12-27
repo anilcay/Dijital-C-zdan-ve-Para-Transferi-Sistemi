@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/wallet_test}
+
+app:
+  jwt:
+    secret: test-only-secret-test-only-secret-32
+    ttl: 15m
+  daily-transfer-limit: 10000.00
