@@ -64,6 +64,12 @@ Yollar `src/main/java/com/anilcay/wallet/` klasörüne göredir.
 - **Alternatif:** H2 daha hızlıdır ama bu davranışı kanıtlamaz. Testcontainers iyi bir seçenektir, ama Docker ister.
 - **Yeri:** `src/test/java/com/anilcay/wallet/support/IntegrationTest.java`.
 
+### 11. JSON kabul etmeyen istemci, işlem yapılmadan reddedilir
+
+- **Neden:** Spring, `Accept` başlığını normalde yanıtı yazarken denetler; o anda transaction commit edilmiştir. Para gitmiş, ama istemci 406 almış olurdu. İnceleme sırasında bulundu; controller'lardaki `produces` ile istek metoda hiç girmeden reddedilir.
+- **Alternatif:** Başlığı yok sayıp her zaman JSON dönmek. O da güvenlidir, ama istemcinin isteğine aykırıdır.
+- **Yeri:** `transfer/TransferController.java`; testi `ErrorResponseTest.requestThatDoesNotAcceptJsonChangesNothing`.
+
 ## Sorular ve kısa cevaplar
 
 **1. 100 TL'si olan biri aynı anda 20 tane 10 TL'lik transfer gönderirse ne olur?**
@@ -71,6 +77,7 @@ Her istek gönderenin satırını kilitlemek ister, yani sıraya girerler. Her b
 
 **2. Deadlock'u nasıl önledin ve çalıştığını nereden biliyorsun?**
 İki cüzdanı her zaman küçük kimlikten başlayarak kilitliyorum. Test, iki yönde 100 eşzamanlı transfer yapıyor. Kilit sırasını bilerek bozduğumda aynı test PostgreSQL'in `deadlock detected` hatasıyla kırmızıya dönüyor.
+(Mülakattan önce kendin dene: `TransferService` içindeki `Math.min(...)` yerine `senderId`, `Math.max(...)` yerine `receiverId` yaz, `.\mvnw.cmd test "-Dtest=TransferConcurrencyTest"` çalıştır, sonra `git restore src/main` ile geri al.)
 
 **3. `@Transactional` tek başına yetmez mi?**
 Hayır. Atomikliği sağlar, ama `READ COMMITTED` düzeyinde iki transaction aynı bakiyeyi okuyup ikisi de harcayabilir. Bunu satır kilidi önler. `SERIALIZABLE` da önlerdi, ama çakışan istekleri hatayla iptal eder ve yeniden deneme gerekir.

@@ -147,7 +147,7 @@ Aynı testler GitHub Actions'ta `postgres:18` servis konteyneriyle çalışır.
 
 - Para yükleme simüledir; gerçek banka veya kart bağlantısı yoktur.
 - Refresh token, çıkış ve parola sıfırlama yoktur. Token 15 dakika geçerlidir ve erken iptal edilemez.
-- Giriş denemelerine hız sınırı yoktur. Kayıtta alınan 409, bir e-postanın kayıtlı olduğunu belli eder.
+- Kayıt ve girişte hız sınırı yoktur; BCrypt bilerek yavaş olduğu için çok sayıda istek sunucuyu yorabilir. Kayıtta alınan 409, bir e-postanın kayıtlı olduğunu belli eder.
 - Yalnızca HTTP konuşur; gerçek ortamda önünde TLS sonlandıran bir sunucu gerekir.
 - Günlük limit bütün kullanıcılar için aynıdır.
 - Hareketlerin değiştirilmemesini uygulama kodu sağlar; veritabanı kullanıcısı tabloların sahibi olduğu için teknik olarak değiştirebilir.
