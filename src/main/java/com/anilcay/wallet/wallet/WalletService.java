@@ -2,20 +2,29 @@ package com.anilcay.wallet.wallet;
 
 import com.anilcay.wallet.common.ApiException;
 import com.anilcay.wallet.common.ErrorCode;
+import com.anilcay.wallet.common.IstanbulTime;
 import com.anilcay.wallet.idempotency.IdempotencyService;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WalletService {
 
     private static final String CURRENCY = "TRY";
+
+    // Used when the client gives no date, so that the query always has both limits.
+    private static final LocalDate FIRST_DAY = LocalDate.of(1970, 1, 1);
+    private static final LocalDate LAST_DAY = LocalDate.of(9999, 12, 31);
 
     private final WalletRepository walletRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
@@ -46,7 +55,7 @@ public class WalletService {
     }
 
     public String getWalletNumber(Long userId) {
-        return walletRepository.findByUserId(userId).orElseThrow().getWalletNumber();
+        return walletRepository.findWalletNumberByUserId(userId).orElseThrow();
     }
 
     public WalletResponse getWallet(Long userId, String walletNumber) {
@@ -83,5 +92,37 @@ public class WalletService {
                 walletId, null, LedgerEntryType.DEPOSIT, amount, wallet.getBalance(), now));
         idempotencyService.attachResult(userId, idempotencyKey, entry.getId());
         return TransactionResponse.of(entry, null);
+    }
+
+    // REPEATABLE_READ: the count and the page see the same data even if a transaction commits in between.
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public TransactionPageResponse getTransactions(
+            Long userId, String walletNumber, LocalDate from, LocalDate to, int page, int size) {
+        checkYear("from", from);
+        checkYear("to", to);
+        if (from != null && to != null && from.isAfter(to)) {
+            throw ApiException.invalidField("from", "must not be after 'to'");
+        }
+        Long walletId = walletRepository.findIdByWalletNumberAndUserId(walletNumber, userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.WALLET_NOT_FOUND));
+
+        Instant startTime = IstanbulTime.startOf(from != null ? from : FIRST_DAY);
+        // 'to' is included, so the range ends where the next day starts.
+        Instant endTime = IstanbulTime.startOf((to != null ? to : LAST_DAY).plusDays(1));
+
+        long totalItems = ledgerEntryRepository.countTransactions(walletId, startTime, endTime);
+        long totalPages = (totalItems + size - 1) / size; // rounds up
+        // Spring Data fails for a very large offset, so a page after the last one is not queried at all.
+        List<TransactionResponse> items = page < totalPages
+                ? ledgerEntryRepository.findTransactions(walletId, startTime, endTime, PageRequest.of(page, size))
+                : List.of();
+        return new TransactionPageResponse(items, page, size, totalItems, totalPages);
+    }
+
+    /** Java also parses years such as +999999999, which PostgreSQL cannot store. */
+    private static void checkYear(String field, LocalDate date) {
+        if (date != null && (date.getYear() < 1 || date.getYear() > 9999)) {
+            throw ApiException.invalidField(field, "must have a year between 0001 and 9999");
+        }
     }
 }
