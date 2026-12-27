@@ -119,6 +119,8 @@ Cüzdan yoksa **veya başkasınınsa** yanıt aynıdır: 404 `WALLET_NOT_FOUND`.
 { "receiverWalletNumber": "719305528841", "amount": 40.00 }
 ```
 
+`receiverWalletNumber` zorunludur, 12 hanedir ve 0 ile başlamaz; aykırıysa 400 `VALIDATION_ERROR`.
+
 201, gönderenin işlemi (bkz. 3.7). Gönderen cüzdan gövdede yer almaz, token'daki kullanıcıdan bulunur. Alıcının bakiyesi yanıtta hiçbir zaman görünmez.
 
 ### 3.6 İşlem geçmişi
