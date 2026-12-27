@@ -86,8 +86,9 @@ Token istemeyen diğer yollar: `/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-do
 { "accessToken": "eyJ...", "tokenType": "Bearer", "expiresIn": 900, "walletNumber": "483920175566" }
 ```
 
-- Token HS256 ile imzalanır, `sub` alanında kullanıcı kimliği vardır, süresi 15 dakikadır (`JWT_TTL`).
+- Token HS256 ile imzalanır, `sub` alanında kullanıcı kimliği vardır, süresi 15 dakikadır (`JWT_TTL`). Süre denetiminde tolerans yoktur.
 - Kayıtlı olmayan e-posta ile yanlış parola aynı 401 `INVALID_CREDENTIALS` yanıtını alır.
+- Bozuk veya süresi dolmuş token, token istemeyen yollarda da 401 alır; bu yollara token gönderilmemelidir.
 - Refresh token yoktur; süre dolunca yeniden giriş yapılır.
 
 ### 3.3 Cüzdan
@@ -226,7 +227,7 @@ Bütün hatalar `application/problem+json` (`ProblemDetail`) döner; güvenlik f
 
 | Durum | `code` | Ne zaman |
 |---|---|---|
-| 400 | `VALIDATION_ERROR` | Alan veya sorgu parametresi kurala aykırı |
+| 400 | `VALIDATION_ERROR` | Alan veya sorgu parametresi kurala aykırı ya da yanlış türde (`"amount": "10"`) |
 | 400 | `MALFORMED_REQUEST` | Gövde yok veya okunamayan JSON |
 | 400 | `IDEMPOTENCY_KEY_INVALID` | Başlık eksik veya geçersiz |
 | 401 | `UNAUTHORIZED` | Token yok, bozuk veya süresi dolmuş |
@@ -235,6 +236,7 @@ Bütün hatalar `application/problem+json` (`ProblemDetail`) döner; güvenlik f
 | 404 | `RECEIVER_NOT_FOUND` | Alıcı cüzdan yok |
 | 404 | `NOT_FOUND` | Böyle bir yol yok (geçerli token ile) |
 | 405 | `METHOD_NOT_ALLOWED` | Yol var, yöntem yanlış |
+| 406 | `NOT_ACCEPTABLE` | İstemci JSON dışında yanıt istiyor |
 | 409 | `EMAIL_ALREADY_EXISTS` | E-posta kayıtlı |
 | 409 | `IDEMPOTENCY_KEY_CONFLICT` | Anahtar farklı bir istekle kullanılmış |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Gövde JSON değil |
